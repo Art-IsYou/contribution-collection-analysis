@@ -113,6 +113,10 @@ payments["paymentDate"] = pd.to_datetime(payments["paymentDate"])
 payments = payments[payments["paymentDate"] <= asOfDate]
 
 
+payments.to_csv(path_or_buf='./data/payments.csv', sep=',', index=False)
+contributions.to_csv(path_or_buf='./data/contributions.csv', sep=',', index=False)
+employers.to_csv(path_or_buf='./data/employers.csv', sep=',', index=False)
+
 
 # try:
     
