@@ -95,7 +95,7 @@ contribution-collection-analysis/
     4. Sample some rows (`.sample(..., random_state=rng)`) and append them with `pd.concat(..., ignore_index=True)`.
 - **Why:** this gives `clean.py` real problems to solve. It goes after the filter because a missing date would otherwise be filtered out.
 - **Check:** print the number of missing dates, negative amounts and duplicates.
-- [ ] Done
+- [x] Done
 
 ### 2.7 Save the files
 
@@ -103,7 +103,7 @@ contribution-collection-analysis/
 - **How:** `.to_csv(..., index=False)`. Run the script from the project root.
 - **Why:** the next script reads these files and does not depend on this one's memory.
 - **Check:** run twice. The files must be identical (commit after the first run, then `git diff` should show nothing).
-- [ ] Done
+- [x] Done
 
 ---
 

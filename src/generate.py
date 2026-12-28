@@ -89,11 +89,31 @@ for _, row in contributions.iterrows():
 
 payments = pd.DataFrame(paymentsList)
 
+# inject 0.5% of negative payments
+negMask = rng.random(len(payments)) < 0.005
+payments.loc[negMask, "amountPaid"] *= -1
+
+# inject 1% of missing dates
+missingDateMask = rng.random(len(payments)) < 0.01
+payments.loc[missingDateMask, "paymentDate"] = pd.NaT
+
+# inject 1% of duplicates
+numDuplicates = int(round(len(payments) * 0.01))
+duplicateIndices = rng.choice(payments.index, size=numDuplicates, replace=False)
+duplicates = payments.loc[duplicateIndices]
+
+# combine the duplicates and shuffle
+payments = pd.concat([payments, duplicates], ignore_index=True)
+payments = payments.sample(frac=1, random_state=42).reset_index(drop=True)
+
+print(payments[payments['amountPaid'] < 0])
+
 asOfDate = pd.Timestamp("2026-12-31")
 payments["paymentDate"] = pd.to_datetime(payments["paymentDate"])
 payments = payments[payments["paymentDate"] <= asOfDate]
 
-print(payments.tail())
+
+
 # try:
     
 
