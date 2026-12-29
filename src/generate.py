@@ -1,57 +1,57 @@
 import pandas as pd
-import numpy as np 
+import numpy as np
 
 rng = np.random.default_rng(42)
 
+# Settings
 numEmployers = 300
 sector = ["Agriculture", "Manufacturing", "Construction", "Transport", "Services", "Commerce", "Finance"]
 regions = ["Centre", "Littoral", "West", "North", "Far-North", "North-West", "South", "South-West", "East", "Adamawa"]
 sizes = ["small", "medium", "large"]
+asOfDate = pd.Timestamp("2026-12-31")
 
+# Employers
 employers = pd.DataFrame({
-    "employerId" : np.arange(1, numEmployers + 1),
-    "sector" : rng.choice(sector, size=numEmployers, p=[0.25, 0.1, 0.05, 0.1, 0.25, 0.2, 0.05]),
-    "size" : rng.choice(sizes, size=numEmployers, p=[0.5, 0.35, 0.15]),
-    "region" : rng.choice(regions, size=numEmployers, p=[0.25, 0.25, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625])
+    "employerId": np.arange(1, numEmployers + 1),
+    "sector": rng.choice(sector, size=numEmployers, p=[0.25, 0.1, 0.05, 0.1, 0.25, 0.2, 0.05]),
+    "size": rng.choice(sizes, size=numEmployers, p=[0.5, 0.35, 0.15]),
+    "region": rng.choice(regions, size=numEmployers, p=[0.25, 0.25, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.0625])
 })
 
+# Contributions
 periods = pd.period_range("2025-01", periods=24, freq="M")
 typical = dict(small=10, medium=40, large=210)
 
 contributionsList = []
 
-for _, row in employers.iterrows() :
+for _, row in employers.iterrows():
+    # 10,000 FCFA multiplier is made up
     employerBase = typical[row["size"]] * rng.lognormal(0, 0.3) * 10000
 
-    for period in periods :
+    for period in periods:
         amount = employerBase * rng.lognormal(0, 0.05)
-        due = (period + 1).to_timestamp() + pd.Timedelta(days=14)
+        due = (period + 1).to_timestamp() + pd.Timedelta(days=14)  # 15th of next month
 
         contributionsList.append({
-            "employerId" : row["employerId"],
-            "period" : period,
-            "amountDue" : round(amount),
-            "dueDate" : due
+            "employerId": row["employerId"],
+            "period": period,
+            "amountDue": round(amount),
+            "dueDate": due
         })
 
 contributions = pd.DataFrame(contributionsList)
 
-print(contributions.loc[0, "amountDue"])
-print(len(contributions))
+# Payment behaviour (not saved: a real institution would not know it)
+behaviour = ["regular", "late", "partial", "defaulting"]
+behaviourOf = dict(zip(
+    employers["employerId"],
+    rng.choice(behaviour, size=len(employers), p=[0.5, 0.2, 0.2, 0.1])
+))
 
 paymentsList = []
-behaviour = ["regular", "late", "partial", "defaulting"]
-
-behaviourMap = pd.DataFrame({
-    "employerId": employers["employerId"],
-    "behaviour": rng.choice(behaviour, size=len(employers), p=[0.5, 0.2, 0.2, 0.1])
-})
-
-behaviour_of = dict(zip(behaviourMap["employerId"], behaviourMap["behaviour"]))
 
 for _, row in contributions.iterrows():
-
-    beh = behaviour_of[row["employerId"]]
+    beh = behaviourOf[row["employerId"]]
 
     if beh == "defaulting":
         continue  # pays nothing, so no payment rows
@@ -65,15 +65,14 @@ for _, row in contributions.iterrows():
         installments = [(row["amountDue"], date)]
 
     else:  # partial
-        
         total = int(round(row["amountDue"] * rng.uniform(0.3, 0.9)))
         n = int(rng.integers(1, 4))
 
         share = total // n
         amounts = [share] * (n - 1) + [total - share * (n - 1)]  # last one takes the remainder
 
-        # From 14 days before to 89 days after the due date, in time order
-        offsets = np.sort(rng.integers(-14, 90, size=n))
+        # Distinct days, from 14 before to 89 after the due date, in time order
+        offsets = np.sort(rng.choice(np.arange(-14, 90), size=n, replace=False))
         dates = [row["dueDate"] + pd.Timedelta(days=int(d)) for d in offsets]
 
         installments = list(zip(amounts, dates))
@@ -86,42 +85,33 @@ for _, row in contributions.iterrows():
             "paymentDate": date
         })
 
-
 payments = pd.DataFrame(paymentsList)
 
-# inject 0.5% of negative payments
-negMask = rng.random(len(payments)) < 0.005
-payments.loc[negMask, "amountPaid"] *= -1
+# Remove future payments BEFORE adding errors
+payments = payments[payments["paymentDate"] <= asOfDate].reset_index(drop=True)
 
-# inject 1% of missing dates
-missingDateMask = rng.random(len(payments)) < 0.01
-payments.loc[missingDateMask, "paymentDate"] = pd.NaT
+# Errors: 1% missing dates, 0.5% negative amounts (on different rows)
+numMissing = int(round(len(payments) * 0.01))
+numNegative = int(round(len(payments) * 0.005))
+errorRows = rng.choice(payments.index, size=numMissing + numNegative, replace=False)
 
-# inject 1% of duplicates
+payments.loc[errorRows[:numMissing], "paymentDate"] = pd.NaT
+payments.loc[errorRows[numMissing:], "amountPaid"] *= -1
+
+# 1% duplicates, then shuffle
 numDuplicates = int(round(len(payments) * 0.01))
-duplicateIndices = rng.choice(payments.index, size=numDuplicates, replace=False)
-duplicates = payments.loc[duplicateIndices]
-
-# combine the duplicates and shuffle
+duplicates = payments.sample(n=numDuplicates, random_state=rng)
 payments = pd.concat([payments, duplicates], ignore_index=True)
-payments = payments.sample(frac=1, random_state=42).reset_index(drop=True)
+payments = payments.sample(frac=1, random_state=rng).reset_index(drop=True)
 
-print(payments[payments['amountPaid'] < 0])
+# Save
+employers.to_csv("./data/employers.csv", index=False)
+contributions.to_csv("./data/contributions.csv", index=False)
+payments.to_csv("./data/payments.csv", index=False)
 
-asOfDate = pd.Timestamp("2026-12-31")
-payments["paymentDate"] = pd.to_datetime(payments["paymentDate"])
-payments = payments[payments["paymentDate"] <= asOfDate]
-
-
-payments.to_csv(path_or_buf='./data/payments.csv', sep=',', index=False)
-contributions.to_csv(path_or_buf='./data/contributions.csv', sep=',', index=False)
-employers.to_csv(path_or_buf='./data/employers.csv', sep=',', index=False)
-
-
-# try:
-    
-
-# except Exception as e:
-#    print(f"Error type: {type(e).__name__}")
-#    print(f"Error message: {e}")
-
+print(f"Employers:         {len(employers)}")
+print(f"Contributions:     {len(contributions)}")
+print(f"Payments:          {len(payments)}")
+print(f"Missing injected:  {numMissing}")
+print(f"Negative injected: {numNegative}")
+print(f"Duplicates added:  {numDuplicates}")

@@ -151,7 +151,7 @@ contribution-collection-analysis/
 ### 3.7 Save and report
 
 - **How:** save `data/clean.csv` and print how many rows each rule changed.
-- [ ] `clean.py` runs and prints its log
+- [x] `clean.py` runs and prints its log
 
 ---
 
@@ -184,7 +184,7 @@ contribution-collection-analysis/
 
 - **How:** save each figure with `plt.savefig` in `figures/`. Write two sentences under each: what it shows, what you would do.
 - **Why:** this shows financial reasoning. Present findings as a demonstration on simulated data.
-- [ ] Figures and `top_20_priority.csv` saved
+- [x] Figures and `top_20_priority.csv` saved
 - [ ] One month's gross rate and one employer's `outstanding` verified by hand
 
 ---
