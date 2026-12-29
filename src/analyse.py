@@ -37,6 +37,7 @@ plt.tight_layout()
 plt.savefig('./figures/monthlyEfficiency.png', dpi=150)
 plt.close()
 
+print(monthlyEfficiency.round(1).to_string(index=False))
 
 # sector and size
 
@@ -68,6 +69,8 @@ outStandingContributions['agingDebt'] = pd.cut(
 )
 
 agingDebtSummary = outStandingContributions.groupby('agingDebt', observed=False)['outStanding'].sum()
+
+print(f'\n{agingDebtSummary.round(0)}')
 
 ax = agingDebtSummary.plot.bar(figsize=(8, 5), rot=0)
 ax.set(title='Outstanding arrears by age', xlabel='Age of debt', ylabel='Outstanding (FCFA)')
