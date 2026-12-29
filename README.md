@@ -23,6 +23,7 @@ It then ranks the employers a collection team should contact first.
 ![Monthly collection efficiency](figures/monthlyEfficiency.png)
 
 **Shows:** For periods up to May 2026, 80–86% of the amount due was eventually collected, but only 46–49% of it by the due date. Across all due months the rates are 79% and 47%.
+
 **Action:** Send reminders before the due date, and track on-time and gross collection separately.
 
 The fall to 54% by November 2026 mostly reflects recent months having had less time to be paid, since the on-time rate stayed stable.
@@ -31,12 +32,14 @@ The fall to 54% by November 2026 mostly reflects recent months having had less t
 ![Outstanding arrears by age](figures/arrears_aging.png)
 
 **Shows:** About 724 million FCFA is outstanding, and 60% of it (432 million) is more than 180 days old.
+
 **Action:** Escalate debts over 180 days to audit or formal recovery, and use reminders for newer ones before they age.
 
 ### Where to start
 ![Top 20 employers to contact first](figures/top_20_priority.png)
 
 **Shows:** 20 of the 300 employers hold 63% of all arrears.
+
 **Action:** Assign these accounts to collectors first, starting with employer 277, which alone holds 7%.
 
 ## Assumptions and limits
